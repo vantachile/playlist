@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>vantachile: tape shelf</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#EDEBE6;--ink:#141414;--blue:#1F3FB0;--H:min(44vh,62vw);--e:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{height:100vh;height:100dvh;overflow:hidden;background:var(--paper);color:var(--ink);font:500 12px "Inter Tight",system-ui,sans-serif;display:flex;flex-direction:column;user-select:none}
+button,.b{font:inherit;color:inherit;background:none;border:1px solid var(--ink);padding:6px 10px;cursor:pointer;text-decoration:none}
+button.on,button:hover,.b:hover{background:var(--blue);border-color:var(--blue);color:#fff}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px;gap:8px}
+h1{font:600 26px "Source Serif 4",serif;color:var(--blue)}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:0 10px}
+#shelf{flex:1;min-height:0;position:relative;perspective:1800px;touch-action:none;cursor:grab}
+.tape{position:absolute;left:50%;top:50%;height:var(--H);transform-style:preserve-3d;transition:transform .6s var(--e)}
+.f{position:absolute;top:calc(var(--H)/-2);height:var(--H);backface-visibility:hidden;color:#f6f1e4;overflow:hidden;cursor:pointer}
+.sp{width:calc(var(--H)*.15);left:calc(var(--H)*-.075);transform:translateZ(calc(var(--H)*.29));background:var(--c);writing-mode:vertical-rl;padding:12px 0;display:flex;align-items:center;gap:10px;border-inline:2px solid #0005}
+.sp b{font:600 calc(var(--H)*.052) "Source Serif 4",serif;white-space:nowrap;overflow:hidden;flex:1}
+.cv{width:calc(var(--H)*.58);left:calc(var(--H)*-.29);transform:rotateY(90deg) translateZ(calc(var(--H)*.075));background:var(--c);padding:7%;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 30px 50px -20px #0008}
+.cv b{font:600 calc(var(--H)*.07)/1.05 "Source Serif 4",serif;position:relative;overflow-wrap:anywhere}
+.art{display:none;position:absolute;inset:27% 0 25%;background:repeating-linear-gradient(#0000 0 9px,#f6f1e4 9px 12px),linear-gradient(var(--k),#e8a33d);clip-path:circle(36%)}
+.playing .art{animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{clip-path:circle(45%)}}
+#cap{text-align:center;padding:0 12px}
+#t{font:400 28px "Source Serif 4",serif}
+#a{color:var(--blue);margin:2px 0 8px}
+#cap div:last-child{display:flex;justify-content:center;flex-wrap:wrap;gap:4px}
+#deck{margin:10px;padding:10px;background:var(--ink);color:var(--paper);display:flex;align-items:center;gap:12px}
+#deck button{border-color:var(--paper)}
+.reel{flex:none;width:34px;height:34px;border-radius:50%;border:4px dashed var(--paper)}
+.playing .reel{animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+#mid{flex:1;min-width:0}
+canvas{width:100%;height:30px;display:block}
+#st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list{position:fixed;inset:0 0 0 auto;width:min(360px,100%);background:var(--paper);border-left:1px solid var(--ink);transform:translateX(101%);transition:transform .5s var(--e);display:flex;flex-direction:column;z-index:5;padding:12px;gap:8px}
+#list.open{transform:none}
+#q{font:inherit;padding:9px;border:1px solid var(--ink);background:#fff}
+#rows{overflow:auto}
+#rows button{display:block;width:100%;text-align:left;border-width:0 0 1px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.tl,.bk,.tp,.bt{background:var(--c);box-shadow:inset 0 0 0 100px #0006;cursor:pointer}
+.tl{width:calc(var(--H)*.58);left:calc(var(--H)*-.29);transform:rotateY(-90deg) translateZ(calc(var(--H)*.075))}
+.bk{width:calc(var(--H)*.15);left:calc(var(--H)*-.075);transform:rotateY(180deg) translateZ(calc(var(--H)*.29))}
+.f.tp,.f.bt{width:calc(var(--H)*.15);left:calc(var(--H)*-.075);height:calc(var(--H)*.58);top:calc(var(--H)*-.29);box-shadow:inset 0 0 0 100px #fff3}
+.tp{transform:rotateX(90deg) translateZ(calc(var(--H)/2))}.bt{transform:rotateX(-90deg) translateZ(calc(var(--H)/2))}
+.cv{background-size:cover;background-position:center;text-shadow:0 1px 5px #000c}
+.cv.real{background-size:cover}
+.playing{animation:float 2s ease-in-out infinite alternate}
+@keyframes float{to{translate:0 -12px}}
+.stk{flex:none;width:calc(var(--H)*.12);height:calc(var(--H)*.12);background:#fff3 center/cover;border:2px solid #f6f1e4}
+.has .cv{padding:0}.has .cv>*{display:none}
+
+:root{--paper:#08112e;--ink:#e4ebff;--blue:#4a74ff;--H:min(40vh,58vw)}
+body{background:radial-gradient(120% 80% at 50% 45%,#17307a,#0a1743 45%,#050a1f);color:var(--ink)}
+body.playing{animation:none}
+#bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+header{flex-wrap:wrap}h1{color:#fff}#a{color:#8fb0ff}
+button,.b{border-color:#5f7fd6;border-radius:4px;box-shadow:0 3px 0 #02061a}
+button:active,.b:active{translate:0 3px;box-shadow:none}
+.tg{display:inline-block;background:#2456e6;color:#fff;transition:transform .4s var(--e)}
+.tg:hover{transform:perspective(300px) rotateX(360deg)}
+#deck{background:#030819;border:1px solid #2b4596}#list{background:#0a1743}
+#q{background:#050c28;color:var(--ink)}
+#rows button{display:flex;align-items:center;gap:10px}
+#rows i{width:40px;height:40px;flex:none;background:var(--c) center/cover}
+.cv,.has .cv{padding:0;justify-content:flex-start;text-shadow:none;background:#eef2ff!important;color:#0a1743}
+.has .cv>*{display:block}
+.cv .art{display:block;order:-1;position:static;width:100%;aspect-ratio:1;flex:none;clip-path:none;animation:none!important;background:repeating-radial-gradient(circle,#0000 0 10px,#fff2 11px 12px),var(--k)}
+.has .cv .art{background-size:cover!important}
+.cv b{font-size:calc(var(--H)*.052);padding:4% 7% 0;max-height:2.6em;overflow:hidden}
+.cv span{padding:1% 7%;font-size:calc(var(--H)*.038)}
+.cv::before{content:"";position:absolute;left:30%;width:40%;bottom:3%;height:8%;background:radial-gradient(circle closest-side,#eef2ff 35%,#0a1743 40% 92%,#0000 96%) 0 0/50% 100%}
+.cv::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--gx,25%) var(--gy,15%),#fff6,#fff0 45%)}
+.mc{position:absolute;width:calc(var(--H)*.56);height:calc(var(--H)*.36);left:calc(var(--H)*-.28);top:calc(var(--H)*-.18);background:linear-gradient(160deg,#3b60cc,#0d1c55);border:2px solid #9fb8ff;border-radius:8px;box-shadow:0 7px 0 #050b28;transform:rotateY(90deg);opacity:0;pointer-events:none;transition:transform .9s var(--e),opacity .4s}
+.mc span{position:absolute;inset:8% 6% 22%;background:#eef2ff center/cover;border-radius:4px}
+.mc i{position:absolute;top:30%;left:18%;width:22%;aspect-ratio:1;border-radius:50%;border:3px solid #fff;background:repeating-conic-gradient(#0a1743 0 40deg,#fff 0 60deg)}
+.mc i+i{left:60%}
+.mc b{position:absolute;left:22%;right:22%;bottom:0;height:17%;background:#050b28;clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
+.tape.playing .mc{opacity:1;transform:rotateY(90deg) translate3d(0,calc(var(--H)*-.56),calc(var(--H)*.12));animation:rock 4s ease-in-out infinite alternate}
+.tape.playing .mc i{animation:spin 2s linear infinite}
+@keyframes rock{from{rotate:y -22deg}to{rotate:y 22deg}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* plastic case and film: one coating for every tape */
+.tape .cv{border:0;border-radius:7px;padding:calc(var(--H)*.018) calc(var(--H)*.018) calc(var(--H)*.018) calc(var(--H)*.048);background:linear-gradient(100deg,#b9ccff,#31498f 9%,#142455 85%,#8ea6ee)!important;box-shadow:0 30px 45px -18px #000c}
+.tape .cv b,.tape .cv span{background:#eef2ff}
+.tape .cv span{flex:1}
+.tape .art{position:relative}
+.tape .cv::after{border-radius:7px;pointer-events:none;box-shadow:inset 0 0 0 1px #fffc,inset 0 0 0 4px #ffffff26,inset -5px -6px 10px #0006,inset 3px 3px 9px #fff8;
+background:linear-gradient(90deg,#fff9 0 .8%,#0005 1.5% 5%,#fffa 5.8%,#0000 7%),
+linear-gradient(115deg,#0000 calc(var(--gx,35%) - 22%),#fff2 calc(var(--gx,35%) - 9%),#fff8 var(--gx,35%),#fff0 calc(var(--gx,35%) + 1%),#0000 calc(var(--gx,35%) + 17%),#fff4 calc(var(--gx,35%) + 20%),#0000 calc(var(--gx,35%) + 23%)),
+repeating-linear-gradient(68deg,#0000 0 31px,#ffffff17 34px,#0000 38px 79px),
+linear-gradient(#0000 73%,#ffffffb0 73% 73.3%,#ffd76a80 73.3% 74.3%,#0000 74.3%)}
+.sp::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#fff9,#0000 25% 70%,#0009)}
+.tl,.bk,.tp,.bt{background:linear-gradient(125deg,#fff7,#0000 30% 70%,#fff4),var(--c)}
+.tape:not(.has) .art{background:repeating-linear-gradient(#0000 0 13%,#6f8fd855 13% 14%),#f4f1e6!important}
+.tape:not(.has) .art::after{content:attr(data-t);position:absolute;inset:0;display:grid;place-items:center;padding:8%;text-align:center;font:600 calc(var(--H)*.085)/1 Caveat,cursive;color:#1d3a8a;rotate:-6deg}
+#rows i{position:relative;border-radius:3px;box-shadow:inset 0 0 0 1px #fff8}
+#rows i::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,#fff7,#0000 45%)}
+#cs{text-align:center;padding:6px 12px 0;color:#8fb0ff}
+</style></head><body>
+<canvas id="bg" aria-hidden="true"></canvas><header><h1>vantachile</h1><span id="n"></span><span><a class="b tg" href="https://t.me/vantachile" target="_blank" rel="noopener">Telegram</a> <button id="ob">All tracks</button> <label class="b">My MP3s<input id="file" type="file" accept="audio/*" multiple hidden></label></span></header>
+<nav id="tabs"></nav>
+<section id="shelf" aria-label="Tape shelf"></section>
+<div id="cap"><div id="t"></div><div id="a"></div><div><button id="pv">◀ Back</button><button id="go">▶ Play</button><button id="nx">Next ▶</button><a class="b" id="ln" target="_blank" rel="noopener" hidden></a></div></div>
+<div id="cs" role="status"></div><div id="deck"><span class="reel"></span><div id="mid"><canvas id="eq" width="600" height="30"></canvas><div id="st">Pick a tape and press Play</div></div><button id="pp" aria-label="Pause or resume">❚❚</button><span class="reel"></span></div>
+<aside id="list"><button id="cl">Close</button><input id="q" placeholder="Search for a song or artist"><div id="rows"></div></aside>
+<script>
+const DATA={
+'2010–2012':`Lady Gaga:Born This Way|The Edge of Glory
+Katy Perry:Firework|Teenage Dream|California Gurls|Roar|Dark Horse
+Rihanna:Only Girl|We Found Love|Diamonds
+Bruno Mars:Just the Way You Are|Grenade|The Lazy Song|Locked Out of Heaven|When I Was Your Man
+Adele:Rolling in the Deep|Someone Like You|Set Fire to the Rain|Hello
+Maroon 5:Moves Like Jagger|Payphone|Sugar|Girls Like You
+LMFAO:Party Rock Anthem
+Gotye:Somebody That I Used to Know
+Carly Rae Jepsen:Call Me Maybe
+fun.:We Are Young
+One Direction:What Makes You Beautiful|Story of My Life|Drag Me Down|Steal My Girl
+Pitbull:Give Me Everything|Timber
+Flo Rida:Whistle|Good Feeling`,
+'2013–2015':`Daft Punk:Get Lucky
+Lorde:Royals
+Miley Cyrus:Wrecking Ball|We Can't Stop
+Avicii:Wake Me Up|The Nights|Waiting for Love
+Pharrell Williams:Happy
+John Legend:All of Me
+Ed Sheeran:Thinking Out Loud|Photograph|Shape of You|Perfect|Castle on the Hill
+Sam Smith:Stay With Me|I'm Not the Only One
+Taylor Swift:Shake It Off|Blank Space|Style|Bad Blood
+Mark Ronson:Uptown Funk
+Meghan Trainor:All About That Bass
+Ariana Grande:Problem|Break Free|7 rings|thank u, next|Into You
+The Weeknd:Can't Feel My Face|The Hills|Starboy|Blinding Lights
+Justin Bieber:Sorry|Love Yourself|What Do You Mean
+Major Lazer:Lean On
+Wiz Khalifa:See You Again
+Hozier:Take Me to Church
+Ellie Goulding:Love Me Like You Do|Burn
+OMI:Cheerleader`,
+'2016–2019':`Sia:Cheap Thrills|Chandelier
+Drake:One Dance|Hotline Bling|God's Plan
+The Chainsmokers:Closer|Don't Let Me Down
+Justin Timberlake:Can't Stop the Feeling
+Shawn Mendes:Stitches|Treat You Better|Señorita
+Charlie Puth:Attention|We Don't Talk Anymore
+Luis Fonsi:Despacito
+Imagine Dragons:Believer|Thunder|Radioactive
+Dua Lipa:New Rules|IDGAF|Don't Start Now
+Camila Cabello:Havana
+Post Malone:rockstar|Circles
+Billie Eilish:bad guy|when the party's over
+Lady Gaga:Shallow
+Harry Styles:Sign of the Times|Adore You
+Lewis Capaldi:Someone You Loved
+Lizzo:Truth Hurts
+Halsey:Without Me
+Tones and I:Dance Monkey
+Lil Nas X:Old Town Road`,
+'More pop':`Katy Perry:E.T.|Last Friday Night|Part of Me|Wide Awake|The One That Got Away|Chained to the Rhythm|Swish Swish
+Lady Gaga:Alejandro|Judas|Applause|Million Reasons|Yoü and I
+Rihanna:What's My Name|S&M|Where Have You Been|Stay|Work|Needed Me
+Bruno Mars:Marry You|It Will Rain|Treasure|24K Magic|That's What I Like|Finesse
+Taylor Swift:Mine|We Are Never Ever Getting Back Together|I Knew You Were Trouble|22|Wildest Dreams|Delicate|Cruel Summer|Lover
+Ariana Grande:The Way|Bang Bang|One Last Time|Dangerous Woman|Side to Side|No Tears Left to Cry|God Is a Woman|breathin
+Justin Bieber:Baby|Boyfriend|Beauty and a Beat|As Long as You Love Me
+Selena Gomez:Come & Get It|Good for You|Same Old Love|Hands to Myself|Bad Liar|Lose You to Love Me
+Demi Lovato:Skyscraper|Give Your Heart a Break|Heart Attack|Cool for the Summer|Confident|Sorry Not Sorry
+One Direction:One Thing|Live While We're Young|Little Things|Best Song Ever|Night Changes|Perfect
+Jessie J:Price Tag|Domino|Flashlight
+Kesha:We R Who We R|Die Young|Praying
+P!nk:Raise Your Glass|Try|Just Give Me a Reason|What About Us
+Little Mix:Black Magic|Shout Out to My Ex|Wings
+Fifth Harmony:Worth It|Work from Home
+Olly Murs:Troublemaker|Dance with Me Tonight
+Shawn Mendes:There's Nothing Holdin' Me Back|Mercy|In My Blood
+Charlie Puth:One Call Away|Marvin Gaye|How Long
+Niall Horan:Slow Hands|This Town
+Zayn:PILLOWTALK|Dusk Till Dawn
+Liam Payne:Strip That Down
+Louis Tomlinson:Back to You
+Meghan Trainor:Lips Are Movin|Like I'm Gonna Lose You|NO
+James Arthur:Impossible|Say You Won't Let Go
+John Newman:Love Me Again
+Passenger:Let Her Go
+Christina Perri:A Thousand Years|Jar of Hearts
+Rachel Platten:Fight Song
+Alessia Cara:Here|Scars to Your Beautiful
+Hailee Steinfeld:Love Myself|Starving
+Bebe Rexha:Meant to Be
+Julia Michaels:Issues
+Anne-Marie:2002|FRIENDS
+Ava Max:Sweet but Psycho`,
+'Dance floor':`Calvin Harris:Summer|Feel So Close|This Is What You Came For|One Kiss|Outside|Blame|How Deep Is Your Love|Slide|Promises
+David Guetta:Titanium|Without You|Turn Me On|Hey Mama|Play Hard
+Zedd:Clarity|Stay the Night|Stay|The Middle
+Swedish House Mafia:Don't You Worry Child|Save the World
+Avicii:Levels|Hey Brother|Addicted to You|Without You
+Kygo:Firestone|Stole the Show|It Ain't Me
+Clean Bandit:Rather Be|Rockabye|Symphony|Solo
+Martin Garrix:Animals|In the Name of Love|Scared to Be Lonely
+Marshmello:Alone|Happier|Friends
+The Chainsmokers:Roses|Paris|Something Just Like This
+DJ Snake:Turn Down for What|Let Me Love You|Taki Taki
+Major Lazer:Cold Water
+Alan Walker:Faded|Alone
+Robin Schulz:Sugar
+Lost Frequencies:Are You with Me
+Disclosure:Latch
+Jonas Blue:Fast Car|Perfect Strangers|Rise
+Galantis:Runaway|No Money
+Duke Dumont:Ocean Drive
+Jax Jones:You Don't Know Me
+Nicki Minaj:Starships|Super Bass
+Jennifer Lopez:On the Floor
+Usher:DJ Got Us Fallin' in Love|Scream
+Ne-Yo:Let Me Love You
+Taio Cruz:Dynamite|Hangover
+Far East Movement:Like a G6
+Black Eyed Peas:The Time`,
+'Hip-hop & R&B':`Drake:Started from the Bottom|Hold On We're Going Home|Passionfruit|In My Feelings|Nice for What
+Post Malone:Congratulations|Psycho|Better Now|Sunflower|Wow.
+The Weeknd:Earned It|I Feel It Coming|Call Out My Name
+Kendrick Lamar:HUMBLE.|Swimming Pools
+Eminem:Love the Way You Lie|Not Afraid|The Monster
+Macklemore & Ryan Lewis:Thrift Shop|Can't Hold Us|Same Love
+Khalid:Location|Young Dumb & Broke|Talk|Better
+Cardi B:Bodak Yellow|I Like It
+Travis Scott:SICKO MODE|goosebumps
+Juice WRLD:Lucid Dreams
+XXXTENTACION:SAD!
+Frank Ocean:Thinkin Bout You
+Miguel:Adorn
+Chris Brown:Forever|Yeah 3x
+Jason Derulo:Talk Dirty|Want to Want Me|Trumpets
+Wiz Khalifa:Black and Yellow
+B.o.B:Airplanes|Magic
+Kanye West:Stronger|POWER
+Jay-Z:Empire State of Mind
+H.E.R.:Focus
+SZA:Love Galore|The Weekend
+Ella Mai:Boo'd Up|Trip
+Normani:Motivation
+Childish Gambino:Redbone|This Is America
+24kGoldn:CITY OF ANGELS`,
+'Indie & rock':`Imagine Dragons:Demons|It's Time|Natural|Whatever It Takes
+Coldplay:Paradise|A Sky Full of Stars|Magic|Adventure of a Lifetime|Hymn for the Weekend
+Arctic Monkeys:Do I Wanna Know?|R U Mine?|Why'd You Only Call Me When You're High?
+Twenty One Pilots:Stressed Out|Ride|Heathens
+The Neighbourhood:Sweater Weather
+Foster the People:Pumped Up Kicks
+Lana Del Rey:Video Games|Summertime Sadness|Young and Beautiful|Born to Die
+Florence + The Machine:Shake It Out
+MGMT:Little Dark Age
+Tame Impala:The Less I Know the Better|Let It Happen
+alt-J:Breezeblocks
+The 1975:Chocolate|Somebody Else|Girls
+Bastille:Pompeii|Good Grief
+OneRepublic:Counting Stars|Secrets
+The Script:Hall of Fame
+Train:Hey, Soul Sister|Drive By
+Walk the Moon:Shut Up and Dance
+American Authors:Best Day of My Life
+Capital Cities:Safe and Sound
+Portugal. The Man:Feel It Still
+Panic! At The Disco:High Hopes
+Fall Out Boy:Centuries
+Of Monsters and Men:Little Talks
+The Lumineers:Ho Hey|Ophelia
+Mumford & Sons:I Will Wait
+Vance Joy:Riptide
+George Ezra:Budapest|Shotgun
+Glass Animals:Gooey
+Milky Chance:Stolen Dance
+MAGIC!:Rude
+X Ambassadors:Renegades
+Owl City:Good Time
+Cher Lloyd:Want U Back
+Austin Mahone:Mmm Yeah
+Phillip Phillips:Home|Gone, Gone, Gone
+Avril Lavigne:What the Hell
+Britney Spears:Till the World Ends|Hold It Against Me
+Enrique Iglesias:Tonight|Bailando
+Shakira:Waka Waka|Chantaje
+Robin Thicke:Blurred Lines
+Iggy Azalea:Fancy
+Charli XCX:Boom Clap
+Tove Lo:Habits
+Troye Sivan:Youth
+Lauv:I Like Me Better
+Conan Gray:Maniac`};
+const COL=['#1d3a8a','#14286b','#2b52ad','#0f3a6e','#353a91','#17557f','#26396f'];
+const T=[];let h=0,last='';
+for(const g in DATA)for(const line of DATA[g].split('\n')){const[a,s]=line.split(':',1).concat(line.slice(line.indexOf(':')+1));for(const t of s.split('|'))T.push({g,a,t,c:COL[(a!==last?(last=a,++h):h)%COL.length]})}
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let store={};try{store=JSON.parse(localStorage.getItem('vc-covers'))||{}}catch{}
+for(const x of T)x.img=store[x.a+'|'+x.t];
+function keepImg(x){store[x.a+'|'+x.t]=x.img;try{localStorage.setItem('vc-covers',JSON.stringify(store))}catch{}}
+const $=id=>document.getElementById(id),shelf=$('shelf'),au=new Audio(),mine=new Audio();
+let L=T,i=0,cur=null,el=au,req=0,an,freq;const nodes=new Map();
+const norm=s=>s.toLowerCase().replace(/\u0451/g,'е').replace(/[^a-zа-яñ0-9]/g,'');
+
+function draw(){
+  const H=parseFloat(getComputedStyle(document.querySelector('.tape')||shelf).height)||innerHeight*.4,keep=new Set();
+  for(let r=-9;r<=9;r++){
+    const x=L[i+r];if(!x)continue;keep.add(x);
+    let n=nodes.get(x);
+    if(!n){n=document.createElement('div');n.className='tape';n.style.setProperty('--c',x.c);n.style.setProperty('--k',x.c);
+      n.innerHTML='<div class="f tl"></div><div class="f bk"></div><div class="f tp"></div><div class="f bt"></div><div class="f sp"><i class="stk"></i><b></b><small>C-60</small></div><div class="mc"><span></span><i></i><i></i><b></b></div><div class="f cv"><b></b><i class="art"></i><span></span></div>';
+      n.querySelector('.sp b').textContent=x.t;n.querySelector('.cv b').textContent=x.t;n.querySelector('.cv span').textContent=x.a;n.querySelector('.art').dataset.t=x.a;
+      n.onclick=()=>{if(moved)return;L[i]===x?play(x):set(L.indexOf(x))};shelf.append(n);nodes.set(x,n);paint(x,n);
+      if(!calm)n.animate([{translate:'0 80px -900px',rotate:'y 200deg',opacity:0},{translate:'0 0 0',rotate:'y 0deg',opacity:1}],{duration:800,delay:Math.abs(r)*60,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'})}
+    const px=r?r*H*.27+Math.sign(r)*H*.25:0;
+    n.style.transform=`translateX(${px}px) ${r?'rotateX(-8deg) rotateY(-28deg)':'rotateX(calc(-8deg + var(--rx,0deg))) rotateY(calc(-72deg + var(--ry,0deg)))'}`;
+    n.style.zIndex=50-Math.abs(r);n.classList.toggle('playing',x===cur&&!el.paused);
+  }
+  for(const[x,n]of nodes)if(!keep.has(x)){n.remove();nodes.delete(x)}
+}
+function link(x){const l=$('ln');if(L[i]!==x)return;l.hidden=!(x.page||x.miss);
+  l.href=x.page||'https://www.youtube.com/results?search_query='+encodeURIComponent(x.a+' '+x.t);
+  l.textContent=x.page?'Open track ('+x.src+')':'Search on YouTube'}
+function set(k){if(!L.length)return;i=(k+L.length)%L.length;const x=L[i],q=encodeURIComponent(x.a+' '+x.t);
+  $('t').textContent=x.t;$('a').textContent=`${x.a}, ${i+1} of ${L.length}`;
+  link(x);draw();covers();
+  if(!calm)$('t').animate([{transform:'perspective(500px) rotateX(-90deg)',opacity:0},{transform:'perspective(500px) rotateX(0deg)',opacity:1}],{duration:450,easing:'cubic-bezier(.2,1.6,.4,1)'})}
+
+function paint(x,n){if(!x.img)return;const u=`url("${x.img}")`;n.querySelector('.cv').style.backgroundImage=u;n.querySelector('.stk').style.backgroundImage=u;n.querySelector('.art').style.backgroundImage=u;n.querySelector('.mc span').style.backgroundImage=u;n.classList.add('has')}
+
+function jsonp(url){return new Promise((ok,no)=>{const f='cb'+(++req)+'x',s=document.createElement('script'),end=()=>{clearTimeout(to);s.remove();window[f]=()=>{}};
+  const to=setTimeout(()=>{end();no()},7000);window[f]=d=>{end();ok(d)};s.onerror=()=>{end();no()};
+  s.src=url+'&callback='+f;document.head.append(s)})}
+const deezer=async q=>(await jsonp('https://api.deezer.com/search?limit=10&output=jsonp&q='+q).then(d=>{if(d.error)throw 0;return d.data||[]})).map(v=>({title:v.title,artist:v.artist.name,url:v.preview,img:v.album.cover_big,page:v.link,src:'Deezer'}));
+const itunes=async q=>(await jsonp('https://itunes.apple.com/search?media=music&entity=song&limit=10&country=us&term='+q)).results.map(v=>({title:v.trackName,artist:v.artistName,url:v.previewUrl,img:(v.artworkUrl100||'').replace('100x100','600x600'),page:v.trackViewUrl,src:'iTunes'}));
+const same=(x,v)=>norm(v.title).includes(norm(x.t))&&norm(v.artist).includes(norm(x.a));
+async function find(x){
+  const q=encodeURIComponent(x.a+' '+x.t);let any,answered=false;
+  for(const source of[deezer,itunes]){try{const r=(await source(q)).filter(v=>v.url);answered=true;
+    const m=r.find(v=>same(x,v));if(m)return m;any=any||r.find(v=>norm(v.artist).includes(norm(x.a)))}catch{}}
+  if(!answered)throw new Error('offline');return any;
+}
+function use(x,m){x.url=m.url;x.page=m.page;x.src=m.src;x.real=`${m.artist}: ${m.title} (30-second preview, ${m.src})`;
+  if(same(x,m)){x.img=m.img;keepImg(x);const n=nodes.get(x);if(n)paint(x,n)}link(x)}
+let timer;
+function covers(){clearTimeout(timer);timer=setTimeout(async()=>{for(const r of[0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6]){const x=L[i+r];if(!x||x.url||x.file||x.tried)continue;
+  x.tried=true;try{const m=await find(x);if(m)use(x,m)}catch{x.tried=false;return}}},500)}
+async function play(x){
+  au.pause();mine.pause();cur=x;
+  if(x.file){el=mine;mine.src=x.file;wire();$('st').textContent=`${x.a}: ${x.t} (your file)`}
+  else{el=au;
+    if(!x.url){$('st').textContent='Looking for a preview…';let m;
+      try{m=await find(x)}catch{x.miss=true;link(x);if(cur===x)$('st').textContent='Music is blocked here. Download the file and open it in Chrome';return}
+      if(cur!==x)return;
+      if(!m){x.miss=true;link(x);$('st').textContent='Recording not found. Press “Search on YouTube”';return}
+      use(x,m)}
+    au.src=x.url;$('st').textContent=x.real}
+  el.play().catch(()=>$('st').textContent='Press ❚❚ to start')
+}
+function wire(){if(!an){const c=new AudioContext();an=c.createAnalyser();an.fftSize=128;c.createMediaElementSource(mine).connect(an);an.connect(c.destination);freq=new Uint8Array(64);wire.c=c}wire.c.resume()}
+for(const a of[au,mine]){a.onplay=a.onpause=()=>{document.body.classList.toggle('playing',!el.paused);$('pp').textContent=el.paused?'▶':'❚❚';draw()};
+  a.onerror=()=>{if(el===a&&cur){delete cur.url;$('st').textContent='The preview did not load. Press Play again'}};
+  a.onended=()=>{const k=L.indexOf(cur);if(k>=0){set(k+1);play(L[i])}}}
+
+const ctx=$('eq').getContext('2d');
+(function eq(t){ctx.clearRect(0,0,600,30);const on=!el.paused;if(on&&el===mine&&an)an.getByteFrequencyData(freq);
+  for(let k=0;k<50;k++){const v=!on?2:el===mine&&an?freq[k]/9+2:6+11*Math.abs(Math.sin(t/190+k*.7)*Math.sin(t/470+k*.23))*2;
+    ctx.fillStyle=k%7?'#9fb8ff':'#7fe7ff';ctx.fillRect(k*12,30-v,7,v)}requestAnimationFrame(eq)})(0);
+
+function rows(){const q=norm($('q').value);$('rows').replaceChildren(...T.filter(x=>norm(x.a+x.t).includes(q)).map(x=>{const b=document.createElement('button');const c=document.createElement('i');c.style.setProperty('--c',x.c);if(x.img)c.style.backgroundImage=`url("${x.img}")`;x.thumb=c;b.append(c,`${x.t} / ${x.a}`);
+  b.onclick=()=>{tab('All');set(T.indexOf(x));$('list').classList.remove('open');play(x)};return b}))}
+function tab(g){L=g==='All'?T:T.filter(x=>x.g===g);for(const b of $('tabs').children)b.classList.toggle('on',b.textContent===g);set(0)}
+function tabs(){$('tabs').replaceChildren(...['All',...new Set(T.map(x=>x.g))].map(g=>{const b=document.createElement('button');b.textContent=g;b.onclick=()=>tab(g);return b}));$('n').textContent=T.length+' tracks'}
+
+$('file').onchange=e=>{for(const f of e.target.files){const name=f.name.replace(/\.[^.]+$/,'').replace(/\u0451/g,'е'),n=norm(name),m=T.filter(x=>n.includes(norm(x.t))).sort((p,q)=>n.includes(norm(q.a))-n.includes(norm(p.a))||q.t.length-p.t.length)[0];
+  if(m)m.file=URL.createObjectURL(f);else T.push({g:'My files',a:'My file',t:name,c:'#232323',file:URL.createObjectURL(f)})}
+  tabs();rows();tab('All');$('st').textContent='Files added'};
+let x0=null,moved=false;
+shelf.onpointerdown=e=>{x0=e.clientX;moved=false};
+addEventListener('pointermove',e=>{if(x0===null)return;const s=Math.trunc((x0-e.clientX)/40);if(s){moved=true;x0=e.clientX;set(i+s)}});
+addEventListener('pointerup',()=>x0=null);
+let w=0;shelf.onwheel=e=>{w+=e.deltaY+e.deltaX;if(Math.abs(w)>60){set(i+Math.sign(w));w=0}};
+addEventListener('keydown',e=>{if(e.target.id==='q')return;if(e.key==='ArrowRight')set(i+1);if(e.key==='ArrowLeft')set(i-1)});
+$('pv').onclick=()=>set(i-1);$('nx').onclick=()=>set(i+1);$('go').onclick=()=>play(L[i]);
+$('pp').onclick=()=>{if(!cur)play(L[i]);else el.paused?el.play():el.pause()};
+$('ob').onclick=()=>$('list').classList.add('open');$('cl').onclick=()=>$('list').classList.remove('open');
+$('q').oninput=rows;addEventListener('resize',draw);
+tabs();rows();tab('All');draw();
+addEventListener('pointermove',e=>{if(calm)return;const u=e.clientX/innerWidth-.5,v=e.clientY/innerHeight-.5,t=shelf.style;
+  t.setProperty('--ry',u*44+'deg');t.setProperty('--rx',-v*24+'deg');t.setProperty('--gx',50+u*120+'%');t.setProperty('--gy',50+v*120+'%')});
+// loose magnetic tape in the background: moves faster while music plays
+const bg=$('bg'),g=bg.getContext('2d');let ph=0,en=0;
+(function tape(){const W=innerWidth,H=innerHeight;if(bg.width!==W||bg.height!==H){bg.width=W;bg.height=H}g.clearRect(0,0,W,H);
+  en+=((el.paused?0:1)-en)*.03;ph+=.006+.025*en;
+  for(const[base,k]of[[.3,0],[.72,2.6]]){const at=x=>[H*base+Math.sin(x/230+ph+k)*H*(.09+.05*en),30*Math.cos(x/130-ph*1.7+k)];
+    for(let x=0;x<W;x+=10){const[y,d]=at(x),[y2,d2]=at(x+10);g.fillStyle=d>0?'#4a74ff':'#1b2f75';g.globalAlpha=.18+Math.abs(d)/110;
+      g.beginPath();g.moveTo(x,y-d);g.lineTo(x+11,y2-d2);g.lineTo(x+11,y2+d2);g.lineTo(x,y+d);g.fill()}}
+  if(!calm)requestAnimationFrame(tape)})();
+// real covers: on-screen ones first
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),taken=new Set();let fails=0;
+const free=x=>x&&!x.img&&!x.file&&!taken.has(x);
+function next(){for(let d=0;d<10;d++)for(const x of[L[i+d],L[i-d]])if(free(x))return x;return T.find(free)}
+function show(x){const n=nodes.get(x);if(n)paint(x,n);if(x.thumb)x.thumb.style.backgroundImage=`url("${x.img}")`}
+function status(){const done=T.filter(x=>x.img).length;
+  $('cs').textContent=!done&&fails>2?'Covers did not load: no access to Deezer or iTunes. Download the file and open it in Chrome':done<T.length?`Covers: ${done} of ${T.length}`:''}
+async function worker(){let x;while((x=next())){taken.add(x);
+  try{const m=await find(x);fails=0;if(m&&same(x,m)){x.img=m.img;keepImg(x);show(x)}}
+  catch{fails++;taken.delete(x);status();await wait(8000)}
+  status();await wait(450)}}
+T.filter(x=>x.img).forEach(show);status();worker();worker();worker();
+</script></body></html>
