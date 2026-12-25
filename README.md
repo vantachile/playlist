@@ -2,7 +2,7 @@
 
 <img src="cassette.svg" alt="A blue vantachile audio cassette with turning reels" width="100%">
 
-# vantachile: tape shelf
+# VANTACHILE AND COLLECTION OF TAPES
 
 **A shelf of cassette tapes in your browser: 409 songs, 163 artists, one HTML file.**
 
